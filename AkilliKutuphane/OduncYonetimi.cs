@@ -236,11 +236,7 @@ namespace AkilliKutuphane
             string kitapAdi = KutuphaneVerileri.KitapAdlari[indeks];
 
             int gecikmeGunu = GecikmeGununuHesapla(sonIadeTarihi, iadeTarihi);
-            // Entegrasyon notu (Ekip Üyesi 3 - İsra): CezaVeIstatistik.RecursiveCezaHesapla(gecikmeGunu)
-            // hazır olduğunda birleştirme sırasında aşağıdaki çarpım yerine doğrudan çağrılabilir.
-            decimal cezaTutari = gecikmeGunu > 0
-                ? gecikmeGunu * KutuphaneVerileri.GunlukGecikmeCezasi
-                : 0m;
+            decimal cezaTutari = CezaVeIstatistik.RecursiveCezaHesapla(gecikmeGunu);
 
             Console.WriteLine();
             Console.WriteLine("  --- İade İşlemi Özeti ---");
@@ -254,7 +250,7 @@ namespace AkilliKutuphane
             {
                 Console.ForegroundColor = ConsoleColor.Red;
                 Console.WriteLine($"  Gecikme      : {gecikmeGunu} gün GECİKMİŞ!");
-                Console.WriteLine($"  Ceza Tutarı  : {cezaTutari:0.00} TL ({gecikmeGunu} × {KutuphaneVerileri.GunlukGecikmeCezasi:0.00} TL)");
+                Console.WriteLine($"  Ceza Tutarı  : {cezaTutari:0.00} TL ({gecikmeGunu} gün, recursive hesaplandı)");
                 Console.ResetColor();
             }
             else if (sonIadeTarihi.Date == iadeTarihi.Date)
@@ -608,7 +604,7 @@ namespace AkilliKutuphane
                     "6. Erken iade gecikme hesabı (0 gün)",
                     erkenIade == 0);
 
-                decimal testCeza = gecikme * KutuphaneVerileri.GunlukGecikmeCezasi;
+                decimal testCeza = CezaVeIstatistik.RecursiveCezaHesapla(gecikme);
                 bool iadeOk = IadeKaydiniSifirla(testIndeks, testCeza);
                 gecenTest += TestSonucuYazdir(
                     "7. İade sıfırlama, sayaç ve ceza kasası güncelleme",
