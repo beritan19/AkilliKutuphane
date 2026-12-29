@@ -30,8 +30,8 @@ namespace AkilliKutuphane
                 Console.WriteLine("  1. Kitap Ekle");
                 Console.WriteLine("  2. Kayıtlı Kitapları Listele");
                 Console.WriteLine("  3. Kitap Ara (Ad / Yazar / Kategori / Başlangıç / ID)");
-                Console.WriteLine("  4. Ödünç Alma ve İade İşlemleri           [Ekip Üyesi 2]");
-                Console.WriteLine("  5. Ceza Hesaplama ve İstatistik Raporları [Ekip Üyesi 3]");
+                Console.WriteLine("  4. Ödünç Alma ve İade İşlemleri           [Duru Çolak]");
+                Console.WriteLine("  5. Ceza Hesaplama ve İstatistik Raporları [İsra Günay]");
                 Console.WriteLine("  6. Sistem Bilgisi ve Ekip Modül Durumu");
                 Console.WriteLine("  0. Çıkış");
                 Console.WriteLine();
@@ -119,14 +119,11 @@ namespace AkilliKutuphane
 
             Console.ForegroundColor = ConsoleColor.Green;
             Console.WriteLine("    [✓] 1. Kişi — Beritan Ayrit (2618009020) : Proje Yapısı, Ana Menü, Kitap Yönetimi");
-            Console.ResetColor();
-            Console.ForegroundColor = ConsoleColor.Yellow;
-            Console.WriteLine("    [ ] 2. Kişi — Ekip Üyesi 2               : Ödünç Alma ve İade Modülü (bekleniyor)");
-            Console.WriteLine("    [ ] 3. Kişi — Ekip Üyesi 3               : Ceza (Recursive) ve İstatistik (bekleniyor)");
+            Console.WriteLine("    [✓] 2. Kişi — Duru Çolak    (2618009060) : Ödünç Alma ve İade Modülü (PR #1)");
+            Console.WriteLine("    [✓] 3. Kişi — İsra Günay    (2618009104) : Ceza (Recursive) ve İstatistik (PR #2)");
             Console.ResetColor();
             Console.WriteLine();
-            Console.WriteLine("  Entegrasyon Notu: Ekip üyeleri kendi modüllerini ilgili .cs dosyalarına");
-            Console.WriteLine("  yazıp Pull Request (PR) gönderdiğinde ana menü doğrudan çalışacaktır.");
+            Console.WriteLine("  Durum: Tüm modüller main dalında birleştirildi ve recursive ceza hesabı entegre edildi.");
         }
 
         private static void CikisMesajiniYazdir()
