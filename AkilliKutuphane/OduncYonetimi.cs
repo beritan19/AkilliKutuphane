@@ -46,15 +46,16 @@ namespace AkilliKutuphane
                 Console.WriteLine("  3. Müsait (Raftaki) Kitapları Listele");
                 Console.WriteLine("  4. Ödünçteki Kitapları ve Durumlarını Listele");
                 Console.WriteLine("  5. Kitap Müsaitlik Kontrolü (ID ile)");
+                Console.WriteLine("  6. Modül Otomatik Testini Çalıştır");
                 Console.WriteLine("  0. Ana Menüye Dön");
                 Console.WriteLine();
-                Console.Write("  Seçiminiz (0-5): ");
+                Console.Write("  Seçiminiz (0-6): ");
 
                 string? girdi = Console.ReadLine();
 
                 if (!int.TryParse(girdi?.Trim(), out int secim))
                 {
-                    HataYazdir("Lütfen 0 ile 5 arasında geçerli bir sayı giriniz.");
+                    HataYazdir("Lütfen 0 ile 6 arasında geçerli bir sayı giriniz.");
                     continue;
                 }
 
@@ -64,7 +65,7 @@ namespace AkilliKutuphane
                         KitapOduncAl();
                         break;
                     case 2:
-                        BilgiYazdir("Kitap iade işlemi bir sonraki adımda eklenecektir.");
+                        KitapIadeEt();
                         break;
                     case 3:
                         MusaitKitaplariListele();
@@ -75,12 +76,15 @@ namespace AkilliKutuphane
                     case 5:
                         KitapMusaitlikKontrolEt();
                         break;
+                    case 6:
+                        OduncModuluTestiniCalistir();
+                        break;
                     case 0:
                         altMenuDevam = false;
                         BilgiYazdir("Ödünç alma ve iade menüsünden çıkılıyor...");
                         break;
                     default:
-                        HataYazdir("Geçersiz seçim! Lütfen 0 ile 5 arasında bir değer giriniz.");
+                        HataYazdir("Geçersiz seçim! Lütfen 0 ile 6 arasında bir değer giriniz.");
                         break;
                 }
             }
@@ -181,7 +185,118 @@ namespace AkilliKutuphane
         }
 
         // ============================================================
-        // 3. MÜSAİTLİK KONTROLÜ VE LİSTELEMELER
+        // 3. KİTAP İADE ETME
+        // ============================================================
+
+        /// <summary>
+        /// Ödünçte olan bir kitabı teslim alır, gecikme günü ve ceza durumunu kontrol eder,
+        /// onaylanırsa paralel dizilerdeki ödünç alanlarını sıfırlayıp sayacı günceller.
+        /// </summary>
+        public static void KitapIadeEt()
+        {
+            Console.WriteLine();
+            BaslikYazdir("KİTAP İADE ETME");
+
+            int[] oduncIndeksler = OdunctekiKitapIndeksleriniGetir(out int oduncSayisi);
+            if (oduncSayisi == 0)
+            {
+                BilgiYazdir("Şu anda iade bekleyen (ödünçte) kitap bulunmamaktadır.");
+                return;
+            }
+
+            Console.WriteLine("  Ödünçteki (İade Edilebilir) Kitaplar:");
+            OduncTablosunuYazdir(oduncIndeksler, oduncSayisi);
+            Console.WriteLine();
+            Console.WriteLine("  (İptal etmek için 0 yazabilirsiniz.)");
+            Console.WriteLine();
+
+            if (!KitapIdOku("İade edilecek Kitap ID", out int kitapId))
+            {
+                BilgiYazdir("İade işlemi iptal edildi.");
+                return;
+            }
+
+            int indeks = KutuphaneVerileri.KitapIndeksiBul(kitapId);
+            if (indeks == -1)
+            {
+                HataYazdir($"{kitapId} ID'li kitap sistemde bulunamadı.");
+                return;
+            }
+
+            if (KitapMusaitMi(indeks))
+            {
+                HataYazdir($"\"{KutuphaneVerileri.KitapAdlari[indeks]}\" zaten rafta (müsait) görünüyor! İade işlemi yapılamaz.");
+                return;
+            }
+
+            DateTime iadeTarihi = DateTime.Today;
+            DateTime alisTarihi = KutuphaneVerileri.OduncTarihleri[indeks];
+            DateTime sonIadeTarihi = KutuphaneVerileri.SonIadeTarihleri[indeks];
+            string oduncAlan = KutuphaneVerileri.OduncAlanlar[indeks];
+            string kitapAdi = KutuphaneVerileri.KitapAdlari[indeks];
+
+            int gecikmeGunu = GecikmeGununuHesapla(sonIadeTarihi, iadeTarihi);
+            // Entegrasyon notu (Ekip Üyesi 3 - İsra): CezaVeIstatistik.RecursiveCezaHesapla(gecikmeGunu)
+            // hazır olduğunda birleştirme sırasında aşağıdaki çarpım yerine doğrudan çağrılabilir.
+            decimal cezaTutari = gecikmeGunu > 0
+                ? gecikmeGunu * KutuphaneVerileri.GunlukGecikmeCezasi
+                : 0m;
+
+            Console.WriteLine();
+            Console.WriteLine("  --- İade İşlemi Özeti ---");
+            Console.WriteLine($"  Kitap        : [{KutuphaneVerileri.KitapIdleri[indeks]}] {kitapAdi}");
+            Console.WriteLine($"  Ödünç Alan   : {oduncAlan}");
+            Console.WriteLine($"  Alış Tarihi  : {alisTarihi:dd.MM.yyyy}");
+            Console.WriteLine($"  Son İade     : {sonIadeTarihi:dd.MM.yyyy}");
+            Console.WriteLine($"  İade Tarihi  : {iadeTarihi:dd.MM.yyyy}");
+
+            if (gecikmeGunu > 0)
+            {
+                Console.ForegroundColor = ConsoleColor.Red;
+                Console.WriteLine($"  Gecikme      : {gecikmeGunu} gün GECİKMİŞ!");
+                Console.WriteLine($"  Ceza Tutarı  : {cezaTutari:0.00} TL ({gecikmeGunu} × {KutuphaneVerileri.GunlukGecikmeCezasi:0.00} TL)");
+                Console.ResetColor();
+            }
+            else if (sonIadeTarihi.Date == iadeTarihi.Date)
+            {
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.WriteLine("  Durum        : Tam zamanında (bugün son gün), ceza yok.");
+                Console.ResetColor();
+            }
+            else
+            {
+                int erkenGun = (sonIadeTarihi.Date - iadeTarihi.Date).Days;
+                Console.ForegroundColor = ConsoleColor.Green;
+                Console.WriteLine($"  Durum        : Süresinden {erkenGun} gün önce iade, ceza yok.");
+                Console.ResetColor();
+            }
+
+            Console.WriteLine();
+            string onaySorusu = cezaTutari > 0m
+                ? $"{cezaTutari:0.00} TL gecikme cezası ile iade işlemini onaylıyor musunuz? (E/H): "
+                : "İade işlemini onaylıyor musunuz? (E/H): ";
+
+            if (!OnayAl(onaySorusu))
+            {
+                BilgiYazdir("İade işlemi kullanıcı tarafından iptal edildi.");
+                return;
+            }
+
+            IadeKaydiniSifirla(indeks, cezaTutari);
+
+            Console.WriteLine();
+            BasariYazdir("Kitap başarıyla iade alındı ve tekrar müsait duruma getirildi!");
+            Console.WriteLine($"      Fiş Özeti : [{kitapId}] {kitapAdi} ({oduncAlan} -> Raf)");
+            if (cezaTutari > 0m)
+            {
+                Console.WriteLine($"      Tahsil Edilen Ceza   : {cezaTutari:0.00} TL");
+                Console.WriteLine($"      Toplam Ceza Kasası   : {KutuphaneVerileri.ToplamTahsilEdilenCeza:0.00} TL");
+            }
+            Console.WriteLine($"      Toplam İade Edilen   : {KutuphaneVerileri.ToplamIadeEdilenSayisi}");
+        }
+
+        // ============================================================
+        // 4. MÜSAİTLİK KONTROLÜ VE LİSTELEMELER
         // ============================================================
 
         /// <summary>
@@ -288,7 +403,7 @@ namespace AkilliKutuphane
         }
 
         // ============================================================
-        // 4. DİZİ DURUM GÜNCELLEME VE KONTROL METOTLARI
+        // 5. DİZİ DURUM GÜNCELLEME VE KONTROL METOTLARI
         // ============================================================
 
         /// <summary>
@@ -336,6 +451,51 @@ namespace AkilliKutuphane
         }
 
         /// <summary>
+        /// Son iade tarihi ile teslim tarihi arasındaki gecikme gününü hesaplar.
+        /// Zamanında veya erken iadelerde 0 döndürür.
+        /// </summary>
+        public static int GecikmeGununuHesapla(DateTime sonIadeTarihi, DateTime iadeTarihi)
+        {
+            if (sonIadeTarihi == DateTime.MinValue)
+            {
+                return 0;
+            }
+
+            int fark = (iadeTarihi.Date - sonIadeTarihi.Date).Days;
+            return fark > 0 ? fark : 0;
+        }
+
+        /// <summary>
+        /// İade edilen kitabın ödünç dizisi kayıtlarını sıfırlar, iade sayacını ve
+        /// varsa tahsil edilen ceza toplamını günceller.
+        /// </summary>
+        public static bool IadeKaydiniSifirla(int indeks, decimal cezaTutari)
+        {
+            if (indeks < 0 || indeks >= KutuphaneVerileri.KitapSayisi)
+            {
+                return false;
+            }
+
+            if (!KutuphaneVerileri.OduncteMi[indeks])
+            {
+                return false;
+            }
+
+            KutuphaneVerileri.OduncteMi[indeks] = false;
+            KutuphaneVerileri.OduncAlanlar[indeks] = string.Empty;
+            KutuphaneVerileri.OduncTarihleri[indeks] = DateTime.MinValue;
+            KutuphaneVerileri.SonIadeTarihleri[indeks] = DateTime.MinValue;
+            KutuphaneVerileri.ToplamIadeEdilenSayisi++;
+
+            if (cezaTutari > 0m)
+            {
+                KutuphaneVerileri.ToplamTahsilEdilenCeza += cezaTutari;
+            }
+
+            return true;
+        }
+
+        /// <summary>
         /// Rafta (müsait) olan kitapların dizi indekslerini toplar.
         /// </summary>
         public static int[] MusaitKitapIndeksleriniGetir(out int adet)
@@ -376,7 +536,134 @@ namespace AkilliKutuphane
         }
 
         // ============================================================
-        // 5. GİRİŞ DOĞRULAMA VE EKRAN YARDIMCILARI
+        // 6. MODÜL OTOMATİK TESTİ (MEVCUT VERİYİ BOZMADAN)
+        // ============================================================
+
+        /// <summary>
+        /// Ödünç alma, müsaitlik kontrolü, çift ödünç engelleme, iade sıfırlama,
+        /// gecikme günü hesabı ve geçersiz indeks senaryolarını mevcut veriyi koruyarak test eder.
+        /// </summary>
+        public static void OduncModuluTestiniCalistir()
+        {
+            Console.WriteLine();
+            BaslikYazdir("ÖDÜNÇ ALMA VE İADE MODÜLÜ — OTOMATİK TEST");
+
+            if (KutuphaneVerileri.KitapSayisi == 0)
+            {
+                BilgiYazdir("Test için en az 1 kayıtlı kitap gereklidir.");
+                return;
+            }
+
+            int[] musaitIndeksler = MusaitKitapIndeksleriniGetir(out int musaitSayisi);
+            int testIndeks = musaitSayisi > 0 ? musaitIndeksler[0] : 0;
+
+            // Mevcut dizi ve sayaç durumunu yedekle (test sonunda birebir geri yüklenecek)
+            bool eskiOduncte = KutuphaneVerileri.OduncteMi[testIndeks];
+            string eskiAlan = KutuphaneVerileri.OduncAlanlar[testIndeks];
+            DateTime eskiAlis = KutuphaneVerileri.OduncTarihleri[testIndeks];
+            DateTime eskiSonIade = KutuphaneVerileri.SonIadeTarihleri[testIndeks];
+            int eskiToplamOdunc = KutuphaneVerileri.ToplamOduncVerilenSayisi;
+            int eskiToplamIade = KutuphaneVerileri.ToplamIadeEdilenSayisi;
+            decimal eskiToplamCeza = KutuphaneVerileri.ToplamTahsilEdilenCeza;
+
+            int gecenTest = 0;
+            int toplamTest = 8;
+
+            try
+            {
+                // Test için seçilen kaydı başlangıçta müsait hale getir
+                KutuphaneVerileri.OduncteMi[testIndeks] = false;
+                KutuphaneVerileri.OduncAlanlar[testIndeks] = string.Empty;
+                KutuphaneVerileri.OduncTarihleri[testIndeks] = DateTime.MinValue;
+                KutuphaneVerileri.SonIadeTarihleri[testIndeks] = DateTime.MinValue;
+
+                DateTime bugun = DateTime.Today;
+
+                gecenTest += TestSonucuYazdir(
+                    "1. Geçersiz indeks kontrolü (KitapMusaitMi(-1) == false)",
+                    !KitapMusaitMi(-1) && !KitapMusaitMi(KutuphaneVerileri.KitapSayisi));
+
+                gecenTest += TestSonucuYazdir(
+                    "2. Müsait kitap kontrolü (KitapMusaitMi == true)",
+                    KitapMusaitMi(testIndeks));
+
+                bool oduncOk = OduncKaydiniGuncelle(testIndeks, "  duru   çolak ", bugun.AddDays(-20), 14);
+                gecenTest += TestSonucuYazdir(
+                    "3. Ödünç alma ve dizi/isim güncelleme ('Duru Çolak')",
+                    oduncOk && KutuphaneVerileri.OduncteMi[testIndeks]
+                            && KutuphaneVerileri.OduncAlanlar[testIndeks] == "Duru Çolak"
+                            && KutuphaneVerileri.ToplamOduncVerilenSayisi == eskiToplamOdunc + 1);
+
+                gecenTest += TestSonucuYazdir(
+                    "4. Zaten ödünçte olan kitabı tekrar vermeme kontrolü",
+                    !OduncKaydiniGuncelle(testIndeks, "Başka Kişi", bugun, 14));
+
+                int gecikme = GecikmeGununuHesapla(KutuphaneVerileri.SonIadeTarihleri[testIndeks], bugun);
+                gecenTest += TestSonucuYazdir(
+                    "5. Gecikme günü hesabı (20-14 = 6 gün)",
+                    gecikme == 6);
+
+                int erkenIade = GecikmeGununuHesapla(bugun.AddDays(5), bugun);
+                gecenTest += TestSonucuYazdir(
+                    "6. Erken iade gecikme hesabı (0 gün)",
+                    erkenIade == 0);
+
+                decimal testCeza = gecikme * KutuphaneVerileri.GunlukGecikmeCezasi;
+                bool iadeOk = IadeKaydiniSifirla(testIndeks, testCeza);
+                gecenTest += TestSonucuYazdir(
+                    "7. İade sıfırlama, sayaç ve ceza kasası güncelleme",
+                    iadeOk && !KutuphaneVerileri.OduncteMi[testIndeks]
+                           && KutuphaneVerileri.OduncAlanlar[testIndeks] == string.Empty
+                           && KutuphaneVerileri.OduncTarihleri[testIndeks] == DateTime.MinValue
+                           && KutuphaneVerileri.SonIadeTarihleri[testIndeks] == DateTime.MinValue
+                           && KutuphaneVerileri.ToplamIadeEdilenSayisi == eskiToplamIade + 1
+                           && KutuphaneVerileri.ToplamTahsilEdilenCeza == eskiToplamCeza + testCeza);
+
+                gecenTest += TestSonucuYazdir(
+                    "8. Raftaki kitabı tekrar iade etmeme kontrolü",
+                    !IadeKaydiniSifirla(testIndeks, 0m));
+            }
+            finally
+            {
+                // Canlı veriyi test öncesi haline eksiksiz geri yükle
+                KutuphaneVerileri.OduncteMi[testIndeks] = eskiOduncte;
+                KutuphaneVerileri.OduncAlanlar[testIndeks] = eskiAlan;
+                KutuphaneVerileri.OduncTarihleri[testIndeks] = eskiAlis;
+                KutuphaneVerileri.SonIadeTarihleri[testIndeks] = eskiSonIade;
+                KutuphaneVerileri.ToplamOduncVerilenSayisi = eskiToplamOdunc;
+                KutuphaneVerileri.ToplamIadeEdilenSayisi = eskiToplamIade;
+                KutuphaneVerileri.ToplamTahsilEdilenCeza = eskiToplamCeza;
+            }
+
+            Console.WriteLine();
+            if (gecenTest == toplamTest)
+            {
+                BasariYazdir($"Tüm testler geçti: {gecenTest}/{toplamTest} (Mevcut veriler korundu.)");
+            }
+            else
+            {
+                HataYazdir($"Bazı testler başarısız: {gecenTest}/{toplamTest}");
+            }
+        }
+
+        private static int TestSonucuYazdir(string testAdi, bool basarili)
+        {
+            if (basarili)
+            {
+                Console.ForegroundColor = ConsoleColor.Green;
+                Console.WriteLine($"  [GEÇTİ] {testAdi}");
+                Console.ResetColor();
+                return 1;
+            }
+
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.WriteLine($"  [KALDI] {testAdi}");
+            Console.ResetColor();
+            return 0;
+        }
+
+        // ============================================================
+        // 7. GİRİŞ DOĞRULAMA VE EKRAN YARDIMCILARI
         // ============================================================
 
         private static bool KitapIdOku(string etiket, out int kitapId)
