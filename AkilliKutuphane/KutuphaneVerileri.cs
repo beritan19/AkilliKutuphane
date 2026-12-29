@@ -6,8 +6,8 @@ namespace AkilliKutuphane
     ///
     /// Modül Sorumlulukları:
     /// - Kitap bilgileri dizileri   : 1. Kişi (Beritan Ayrit - Grup Lideri, 2618009020)
-    /// - Ödünç / iade dizileri      : 2. Kişi (Ekip Üyesi 2)
-    /// - Ceza / istatistik alanları : 3. Kişi (Ekip Üyesi 3)
+    /// - Ödünç / iade dizileri      : 2. Kişi (Duru Çolak, 2618009060)
+    /// - Ceza / istatistik alanları : 3. Kişi (İsra Günay, 2618009104)
     /// </summary>
     public static class KutuphaneVerileri
     {
@@ -31,7 +31,7 @@ namespace AkilliKutuphane
         public static int SonKitapId = 100;
 
         // ============================================================
-        // ÖDÜNÇ ALMA VE İADE DURUMLARI — PARALEL DİZİLER (Ekip Üyesi 2)
+        // ÖDÜNÇ ALMA VE İADE DURUMLARI — PARALEL DİZİLER (Duru Çolak)
         // ============================================================
         public static bool[] OduncteMi = new bool[MaksimumKitap];
         public static string[] OduncAlanlar = new string[MaksimumKitap];
@@ -39,7 +39,7 @@ namespace AkilliKutuphane
         public static DateTime[] SonIadeTarihleri = new DateTime[MaksimumKitap];
 
         // ============================================================
-        // CEZA VE İSTATİSTİK SAYAÇLARI (Ekip Üyesi 2 günceller, 3 raporlar)
+        // CEZA VE İSTATİSTİK SAYAÇLARI (Duru Çolak günceller, İsra Günay raporlar)
         // ============================================================
         public static int ToplamOduncVerilenSayisi = 0;
         public static int ToplamIadeEdilenSayisi = 0;
@@ -65,7 +65,7 @@ namespace AkilliKutuphane
             OrnekKitapEkle("Nutuk", "Mustafa Kemal Atatürk", "Tarih", 1927);
             OrnekKitapEkle("Sefiller", "Victor Hugo", "Dünya Klasikleri", 1862);
 
-            // Ekip Üyesi 2 (iade testi) ve Ekip Üyesi 3 (gecikme/ceza testi) için örnek ödünç kayıtları:
+            // Duru Çolak (iade testi) ve İsra Günay (gecikme/ceza testi) için örnek ödünç kayıtları:
             // 1. Örnek: Süresi henüz dolmamış ödünç kitap (indeks 1 - Kürk Mantolu Madonna)
             OrnekOduncIsaretle(1, "Ayşe Yılmaz", DateTime.Today.AddDays(-6), VarsayilanOduncSuresiGun);
 
